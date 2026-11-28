@@ -9,8 +9,12 @@ import emailCss from './email.css?url'
 // Email HTML (already sanitized server-side with nh3) in a sandboxed iframe with no scripts.
 // allow-same-origin lets Kanso size the frame; without allow-scripts the email can't use it.
 // The CSP blocks remote content too, not only the sanitizer, until "Show images".
+// Android's WebView (the app) opens no new windows: a tapped target="_blank" link navigates the
+// top page instead, which Capacitor hands to the browser, and the sandbox blocks that silently
+// without allow-top-navigation-by-user-activation. Browsers still open a new tab: the sanitizer
+// drops target, so no link can ask for the top page.
 
-const SANDBOX = 'allow-same-origin allow-popups allow-popups-to-escape-sandbox'
+const SANDBOX = 'allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation'
 
 function decode(value: string) {
   try {
