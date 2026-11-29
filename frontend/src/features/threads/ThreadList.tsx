@@ -524,6 +524,8 @@ function ThreadRow(props: RowProps) {
           {people(thread)}
           {thread.message_count > 1 && <span className={styles.count}> {thread.message_count}</span>}
         </span>
+        {/* Not by the time: the hover actions replace it and would shift the code under the mouse. */}
+        {thread.code && <CopyCode code={thread.code} />}
         <span className={styles.summary} lang={lang}>
           {chips.map((chip) => (
             <span key={chip.name} className={styles.chip} lang="">
@@ -534,7 +536,6 @@ function ThreadRow(props: RowProps) {
           <span className={styles.subject}>{thread.subject || '(no subject)'}</span>
           {thread.snippet && <span className={styles.muted}> — {thread.snippet}</span>}
         </span>
-        {thread.code && <CopyCode code={thread.code} />}
         {thread.important && (
           <span className={styles.important} aria-label="Important">
             <Icon name="important" size={11} filled />
