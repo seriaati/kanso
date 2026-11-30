@@ -14,6 +14,7 @@ from kanso.codes import find_code
         ("Sign in", "Enter this code to sign in: 482 913\n© 2026 Example, CA 94107", "482913"),
         ("Dein Bestätigungscode", "Dein Bestätigungscode lautet 123-456.", "123456"),
         ("認証コードのお知らせ", "認証コード：583920\nこのコードは10分間有効です。", "583920"),
+        ("ログイン用パスコード", "パスコード：204817\nこのパスコードは10分間有効です。", "204817"),
         ("验证码", "您的验证码739201，5分钟内有效。", "739201"),
         # Not verification mails, or no code near the phrase.
         ("Verify your email", "Click to verify your email: https://example.com/v/123456", None),

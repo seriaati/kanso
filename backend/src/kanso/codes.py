@@ -11,7 +11,7 @@ _KEYWORDS = re.compile(
     r"|(?:sign|log)[- ]?in code|launch code|auth(?:entication)? code|2fa|two[- ]factor"
     r"|enter (?:this|the following|the) code|code de (?:vérification|connexion|sécurité)"
     r"|código de (?:verificación|verificação|seguridad|segurança|acceso)|bestätigungscode"
-    r"|sicherheitscode|anmeldecode|認証|確認コード|ワンタイム|验证码|驗證碼|校验码|动态码|인증",
+    r"|sicherheitscode|anmeldecode|認証|確認コード|ワンタイム|パスコード|验证码|驗證碼|校验码|动态码|인증",
     re.IGNORECASE,
 )
 # 4 to 8 digits ("482913", "482 913", "482-913"), or 5 to 8 capitals and digits mixing both
