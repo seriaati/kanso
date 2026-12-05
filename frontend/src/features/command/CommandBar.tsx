@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Account } from '../../app/accounts'
 import type { NamedLabel } from '../../app/mail'
 import { href, mailboxNav, type Route, type View } from '../../app/nav'
+import { addSearch } from '../../app/searchHistory'
 import { Icon } from '../../components/Icon'
 import { LabelMark } from '../../components/LabelMark'
 import { hasOperator, useSearchSuggest } from '../threads/SearchSuggest'
@@ -41,7 +42,11 @@ export function CommandBar({ route, accounts, labels, onNavigate, onClose }: Pro
   const { accountId } = route
   const view = (to: View) => href({ view: to, threadId: null, accountId })
   const searchHref = (q: string) => view({ kind: 'search', q })
-  const search = (q: string) => q && onNavigate(searchHref(q))
+  const search = (q: string) => {
+    if (!q) return
+    addSearch(q)
+    onNavigate(searchHref(q))
+  }
   // From here on the bar is the search box, its suggestions too.
   const startSearch = () => {
     const input = inputRef.current

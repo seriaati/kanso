@@ -1,9 +1,11 @@
 import { useEffect, useId, useState, type KeyboardEvent, type RefObject } from 'react'
 import { useContacts } from '../../app/compose'
+import { removeSearch, useSearchHistory } from '../../app/searchHistory'
+import { Icon } from '../../components/Icon'
 import styles from './SearchSuggest.module.css'
 
-/** `name`: a person or label, not search syntax. */
-type Suggestion = { label: string; detail?: string; insert: string; name?: boolean }
+/** `name`: a person or label, not search syntax. `recent`: a past search, run when picked. */
+type Suggestion = { label: string; detail?: string; insert: string; name?: boolean; recent?: boolean }
 
 const OPERATORS: [string, string][] = [
   ['from:', 'Sender'],
@@ -114,6 +116,7 @@ export function useSearchSuggest(inputRef: RefObject<HTMLInputElement | null>, l
     return () => clearTimeout(timer)
   }, [person])
   const contacts = useContacts(contactQuery)
+  const history = useSearchHistory()
 
   let suggestions: Suggestion[] = []
   if (text === null) {
@@ -140,7 +143,11 @@ export function useSearchSuggest(inputRef: RefObject<HTMLInputElement | null>, l
         ...(contacts.data ?? []).map((c) => ({ label: c.name || c.email, detail: `from:${c.email}`, insert: `from:${c.email} `, name: true })),
       )
   } else if (!text.trim()) {
-    suggestions = [...OPERATORS.map(([name, detail]) => ({ label: name, detail, insert: name })), ...SYNTAX]
+    suggestions = [
+      ...history.map((q) => ({ label: q, insert: q, name: true, recent: true })),
+      ...OPERATORS.map(([name, detail]) => ({ label: name, detail, insert: name })),
+      ...SYNTAX,
+    ]
   }
   // A value already typed in full needs no suggestion.
   if (suggestions.length === 1 && suggestions[0].insert.trim() === token.trim()) suggestions = []
@@ -154,9 +161,14 @@ export function useSearchSuggest(inputRef: RefObject<HTMLInputElement | null>, l
     setActive(-1)
   }
 
-  const pick = (suggestion: Suggestion) => {
+  const pick = (suggestion: Suggestion, run = true) => {
     const input = inputRef.current
     if (!input || text === null) return
+    if (suggestion.recent && run) {
+      input.value = suggestion.insert
+      input.form?.requestSubmit()
+      return
+    }
     const after = text.slice(caret)
     input.value = text.slice(0, start) + suggestion.insert + after
     const end = start + suggestion.insert.length
@@ -175,7 +187,8 @@ export function useSearchSuggest(inputRef: RefObject<HTMLInputElement | null>, l
     } else if ((event.key === 'Enter' && shown >= 0) || event.key === 'Tab') {
       if (event.key === 'Tab' && event.shiftKey) return
       event.preventDefault()
-      pick(suggestions[Math.max(shown, 0)])
+      // Tab only fills in a past search; Enter runs it.
+      pick(suggestions[Math.max(shown, 0)], event.key === 'Enter')
     } else if (event.key === 'Escape') {
       event.preventDefault() // close the list, keep the query
       event.stopPropagation()
@@ -211,9 +224,27 @@ export function useSearchSuggest(inputRef: RefObject<HTMLInputElement | null>, l
               onMouseDown={(event) => event.preventDefault()} // the input keeps its focus
               onClick={() => pick(suggestion)}
             >
-              <span className={suggestion.name ? styles.label : `${styles.label} ${styles.code}`}>{suggestion.label}</span>
+              {suggestion.recent && (
+                <span className={styles.recentIcon}>
+                  <Icon name="history" size={13} />
+                </span>
+              )}
+              <span className={`${styles.label} ${suggestion.recent ? styles.query : suggestion.name ? '' : styles.code}`}>{suggestion.label}</span>
               {suggestion.detail && <span className={styles.detail}>{suggestion.detail}</span>}
             </button>
+            {suggestion.recent && (
+              <button
+                type="button"
+                tabIndex={-1}
+                className={styles.remove}
+                aria-label={`Remove “${suggestion.label}” from recent searches`}
+                title="Remove"
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => removeSearch(suggestion.insert)}
+              >
+                <Icon name="close" size={12} />
+              </button>
+            )}
           </li>
         ))}
       </ul>

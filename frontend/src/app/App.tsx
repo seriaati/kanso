@@ -56,6 +56,7 @@ import {
 import { usePhone } from './media'
 import { applyAppUpdate, useAppLinks, useAppUpdate, useBackButton, useSystemBars } from './native'
 import { href, parse, useRoute, type Mailbox, type Route } from './nav'
+import { addSearch } from './searchHistory'
 import { applyUpdate, useUpdateReady } from './update'
 
 export function App() {
@@ -330,7 +331,10 @@ function Mail({ accounts, route: urlRoute }: { accounts: Account[]; route: Route
   }
   // Labels and Clean up belong to the account in view, so their page stays open; Settings closes.
   const selectAccount = (id: number) => go({ accountId: id, threadId: null, page: route.page === 'settings' ? undefined : route.page })
-  const search = (q: string) => go({ view: q ? { kind: 'search', q } : { kind: 'mailbox', mailbox: 'inbox' }, threadId: null })
+  const search = (q: string) => {
+    addSearch(q)
+    go({ view: q ? { kind: 'search', q } : { kind: 'mailbox', mailbox: 'inbox' }, threadId: null })
+  }
 
   // For this view only. `anchor` is where a Shift-click range starts.
   const [selection, setSelection] = useState({ viewKey, ids: new Set<number>(), anchor: null as number | null })

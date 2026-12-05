@@ -26,7 +26,7 @@
   text-align: left;
 }
 
-.list [aria-selected='true'] > button,
+.list [aria-selected='true'] > button:first-child,
 .list button:hover {
   background: var(--hover);
 }
@@ -51,4 +51,46 @@
   white-space: nowrap;
   font-size: var(--text-small);
   color: var(--muted);
+}
+
+.list li:has(.remove) {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.list li:has(.remove) > button:first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.recentIcon {
+  flex: none;
+  align-self: center;
+  display: flex;
+  color: var(--muted);
+}
+
+.query {
+  flex: 0 1 auto;
+  max-width: none;
+}
+
+.list .remove {
+  flex: none;
+  width: 30px;
+  padding: 0;
+  justify-content: center;
+  align-items: center;
+  color: var(--muted);
+}
+
+.list .remove:hover {
+  color: var(--ink);
+}
+
+@media (pointer: coarse) {
+  .list .remove {
+    width: 44px;
+  }
 }
