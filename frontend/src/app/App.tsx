@@ -994,6 +994,7 @@ function Mail({ accounts, route: urlRoute }: { accounts: Account[]; route: Route
                   onCloseReply={() => setReply(null)}
                   onReply={startReply}
                   onCloseThread={closeThread}
+                  onNotice={say}
                   targets={targets}
                   onQuick={(q) => quick(q)}
                   onToggleRead={() => toggleRead()}

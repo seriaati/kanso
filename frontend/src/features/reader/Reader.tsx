@@ -14,6 +14,7 @@ import { useConfig } from '../../app/ai'
 import { Attachments } from './Attachments'
 import { EmailFrame } from './EmailFrame'
 import { Summary } from './Summary'
+import { threadMarkdown } from './threadMarkdown'
 import styles from './Reader.module.css'
 
 // Remote images, to offer "Show images". The frame's CSP blocks them either way.
@@ -30,6 +31,7 @@ type Props = {
   onCloseReply: () => void
   onReply: (mode: Exclude<ComposeMode, 'new'>) => void
   onCloseThread: () => void
+  onNotice: (text: string) => void
   /** The checked threads, else the open (or cursor) thread. */
   targets: ThreadSummary[]
   onQuick: (quick: Quick) => void
@@ -129,6 +131,13 @@ export function Reader(props: Props) {
     content = <ThreadView key={detail.id} thread={detail} me={me} hideDrafts={!!active} onOpenDraft={openThreadDraft} />
 
   const canReply = !!detail && !draftOnly
+  const copy = () => {
+    if (!detail) return
+    navigator.clipboard.writeText(threadMarkdown(detail)).then(
+      () => props.onNotice('Copied the thread'),
+      (error: Error) => props.onNotice(`Couldn’t copy the thread: ${error.message}`),
+    )
+  }
   const docked = canReply && active ? active : null
   // Starting a reply shows the end of the thread above it.
   const bodyRef = useRef<HTMLDivElement>(null)
@@ -144,7 +153,7 @@ export function Reader(props: Props) {
   const all = !!last && replyAllAdds(last, me)
   return (
     <article className={styles.reader} aria-label="Thread">
-      {props.phone ? <PhoneHeader {...props} canReply={canReply} /> : <Toolbar {...props} canReply={canReply} />}
+      {props.phone ? <PhoneHeader {...props} canReply={canReply} onCopy={copy} /> : <Toolbar {...props} canReply={canReply} onCopy={copy} />}
       <div className={styles.body} key={threadId ?? 'none'} ref={bodyRef}>
         {content}
       </div>
@@ -165,7 +174,7 @@ export function Reader(props: Props) {
         </div>
       )}
       {/* While writing, the keyboard needs the room. */}
-      {props.phone && !active && <PhoneActions {...props} canReply={canReply} />}
+      {props.phone && !active && <PhoneActions {...props} canReply={canReply} onCopy={copy} />}
     </article>
   )
 }
@@ -210,10 +219,11 @@ type ToolbarProps = Pick<
   'targets' | 'onQuick' | 'onToggleRead' | 'onUnsubscribe' | 'onLabel' | 'picker' | 'onReply' | 'onCloseThread' | 'onAssistant' | 'assistantOpen'
 > & {
   canReply: boolean
+  onCopy: () => void
 }
 
 function Toolbar(props: ToolbarProps) {
-  const { targets, onQuick, onToggleRead, onUnsubscribe, onLabel, picker, canReply, onReply, onCloseThread, onAssistant, assistantOpen } = props
+  const { targets, onQuick, onToggleRead, onUnsubscribe, onLabel, picker, canReply, onCopy, onReply, onCloseThread, onAssistant, assistantOpen } = props
   const none = targets.length === 0
   const quick = (q: Quick) => {
     const { icon, title, pressed } = quickAction(q, targets)
@@ -231,6 +241,7 @@ function Toolbar(props: ToolbarProps) {
       {quick('important')}
       {quick('star')}
       <span className={styles.spacer} />
+      <ToolButton icon="copy" label="Copy thread" title="Copy the thread as Markdown" disabled={!canReply} onClick={onCopy} />
       <More
         disabled={none}
         unread={!none && targets.every((t) => t.unread)}
@@ -254,7 +265,7 @@ function Toolbar(props: ToolbarProps) {
   )
 }
 
-type PhoneProps = Props & { canReply: boolean }
+type PhoneProps = Props & { canReply: boolean; onCopy: () => void }
 
 // Phones: Back at the top, the actions at the bottom within thumb reach (PhoneActions).
 function PhoneHeader({ backLabel, onBack }: PhoneProps) {
@@ -268,7 +279,7 @@ function PhoneHeader({ backLabel, onBack }: PhoneProps) {
   )
 }
 
-function PhoneActions({ targets, onQuick, onToggleRead, onUnsubscribe, onLabel, picker, onReply, canReply, onAsk }: PhoneProps) {
+function PhoneActions({ targets, onQuick, onToggleRead, onUnsubscribe, onLabel, picker, onReply, canReply, onCopy, onAsk }: PhoneProps) {
   const none = targets.length === 0
   const important = quickAction('important', targets)
   const item = (q: Quick, short: (on: boolean) => string) => {
@@ -315,6 +326,7 @@ function PhoneActions({ targets, onQuick, onToggleRead, onUnsubscribe, onLabel, 
           important={{ on: !!important.pressed, toggle: () => onQuick('important') }}
           spam={{ label: name(quickAction('spam', targets).title), icon: quickAction('spam', targets).icon, toggle: () => onQuick('spam') }}
           onUnsubscribe={canReply ? onUnsubscribe : undefined}
+          onCopy={canReply ? onCopy : undefined}
           onAsk={onAsk}
         />
         {picker}
@@ -337,10 +349,11 @@ type MoreProps = {
   /** Report spam, or Not spam. */
   spam: { label: string; icon: IconName; toggle: () => void }
   onUnsubscribe?: () => void
+  onCopy?: () => void
   onAsk?: () => void
 }
 
-function More({ tile, disabled, unread, onToggleRead, onReplyAll, onForward, onLabel, important, spam, onUnsubscribe, onAsk }: MoreProps) {
+function More({ tile, disabled, unread, onToggleRead, onReplyAll, onForward, onLabel, important, spam, onUnsubscribe, onCopy, onAsk }: MoreProps) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   const items: MenuItem[] = [
     ...(onReplyAll ? [{ icon: 'replyAll' as const, label: 'Reply all', shortcut: 'a', onSelect: onReplyAll }] : []),
@@ -352,6 +365,7 @@ function More({ tile, disabled, unread, onToggleRead, onReplyAll, onForward, onL
       : []),
     ...(onUnsubscribe ? [{ icon: 'unsubscribe' as const, label: 'Unsubscribe', onSelect: onUnsubscribe }] : []),
     { icon: spam.icon, label: spam.label, shortcut: '!', onSelect: spam.toggle },
+    ...(onCopy ? [{ icon: 'copy' as const, label: 'Copy thread', onSelect: onCopy }] : []),
     ...(onAsk ? [{ icon: 'assistant' as const, label: 'Ask about this thread', shortcut: 'q', onSelect: onAsk }] : []),
   ]
   const toggle = (event: MouseEvent<HTMLButtonElement>) => setAnchor(anchor ? null : event.currentTarget)
