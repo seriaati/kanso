@@ -19,6 +19,7 @@ import { fileSize } from '../../app/format'
 import { Icon, type IconName } from '../../components/Icon'
 import { EmailFrame } from '../reader/EmailFrame'
 import { bodyHtml, cleanHtml, escapeHtml, imageHtml, safeUrl, ZWSP } from './editor'
+import { removeInlineCode, selectedFormats, type Format } from './formats'
 import { applyMarkdown } from './markdown'
 import styles from './Composer.module.css'
 import { RecipientField } from './RecipientField'
@@ -75,6 +76,7 @@ function Form({ initial: latest, docked, title, minimized, onToggleMinimize, foc
   const [sending, setSending] = useState(false)
   const [link, setLink] = useState<string | null>(null) // the link field, while open
   const [version, setVersion] = useState(0)
+  const [formats, setFormats] = useState<ReadonlySet<Format>>(new Set())
 
   const rootRef = useRef<HTMLElement>(null)
   const editorRef = useRef<HTMLDivElement>(null)
@@ -281,21 +283,47 @@ function Form({ initial: latest, docked, title, minimized, onToggleMinimize, foc
     changed()
   }
 
-  const inside = (tag: string) => {
-    const node = getSelection()?.anchorNode
-    const element = node instanceof Element ? node : node?.parentElement
-    const found = element?.closest(tag)
-    return !!found && !!editorRef.current?.contains(found)
+  useEffect(() => {
+    const update = () => {
+      const editor = editorRef.current
+      if (!editor) return
+      const next = selectedFormats(editor)
+      setFormats((current) => (current.size === next.size && [...next].every((f) => current.has(f)) ? current : next))
+    }
+    document.addEventListener('selectionchange', update)
+    return () => document.removeEventListener('selectionchange', update)
+  }, [])
+
+  // execCommand only takes a format off when all the selection has it, so a selection that is
+  // partly bold is made all bold first, then unbolded.
+  const removeFormat = (command: string, name: Format) => {
+    const editor = editorRef.current
+    if (!editor) return
+    editor.focus()
+    for (let i = 0; i < 2 && selectedFormats(editor).has(name); i++) document.execCommand(command)
+    changed()
   }
+
+  const toggle = (command: string, name: Format, value?: string) => (formats.has(name) ? removeFormat(command, name) : format(command, value))
 
   // Selected text becomes inline code; with nothing selected, the line becomes a code block.
   const code = () => {
     const selection = getSelection()
-    if (selection && !selection.isCollapsed && !inside('pre')) format('insertHTML', `<code>${escapeHtml(selection.toString())}</code>`)
-    else format('formatBlock', inside('pre') ? '<div>' : '<pre>')
+    if (formats.has('codeBlock')) format('formatBlock', '<div>')
+    else if (formats.has('code')) {
+      if (editorRef.current) removeInlineCode(editorRef.current)
+      changed()
+    } else if (selection && !selection.isCollapsed) format('insertHTML', `<code>${escapeHtml(selection.toString())}</code>`)
+    else format('formatBlock', '<pre>')
   }
 
-  const quote = () => (inside('blockquote') ? format('outdent') : format('formatBlock', '<blockquote>'))
+  const unlink = () => {
+    const selection = getSelection()
+    const node = selection?.anchorNode
+    const anchor = (node instanceof Element ? node : node?.parentElement)?.closest('a')
+    if (selection?.isCollapsed && anchor) selection.selectAllChildren(anchor)
+    format('unlink')
+  }
 
   const startLink = () => {
     const selection = getSelection()
@@ -385,17 +413,47 @@ function Form({ initial: latest, docked, title, minimized, onToggleMinimize, foc
 
   const formatting = (
     <>
-      <FormatTool label="Bold" title={`Bold (${mod}+B, or **text**)`} onClick={() => format('bold')}>
+      <FormatTool label="Bold" title={`Bold (${mod}+B, or **text**)`} active={formats.has('bold')} onClick={() => toggle('bold', 'bold')}>
         <b>B</b>
       </FormatTool>
-      <FormatTool label="Italic" title={`Italic (${mod}+I, or *text*)`} onClick={() => format('italic')}>
+      <FormatTool label="Italic" title={`Italic (${mod}+I, or *text*)`} active={formats.has('italic')} onClick={() => toggle('italic', 'italic')}>
         <i>I</i>
       </FormatTool>
-      <FormatTool label="Link" title={`Link (${mod}+K, or [text](url))`} onClick={startLink} icon="link" />
-      <FormatTool label="Bulleted list" title="Bulleted list (- at the start of a line)" onClick={() => format('insertUnorderedList')} icon="listBullet" />
-      <FormatTool label="Numbered list" title="Numbered list (1. at the start of a line)" onClick={() => format('insertOrderedList')} icon="listNumber" />
-      <FormatTool label="Code" title="Code (`code`, or ``` for a block)" onClick={code} icon="code" />
-      <FormatTool label="Quote" title="Quote (> at the start of a line)" onClick={quote} icon="quote" />
+      <FormatTool
+        label="Link"
+        title={`Link (${mod}+K, or [text](url))`}
+        active={formats.has('link')}
+        onClick={formats.has('link') ? unlink : startLink}
+        icon="link"
+      />
+      <FormatTool
+        label="Bulleted list"
+        title="Bulleted list (- at the start of a line)"
+        active={formats.has('bullets')}
+        onClick={() => toggle('insertUnorderedList', 'bullets')}
+        icon="listBullet"
+      />
+      <FormatTool
+        label="Numbered list"
+        title="Numbered list (1. at the start of a line)"
+        active={formats.has('numbers')}
+        onClick={() => toggle('insertOrderedList', 'numbers')}
+        icon="listNumber"
+      />
+      <FormatTool
+        label="Code"
+        title="Code (`code`, or ``` for a block)"
+        active={formats.has('code') || formats.has('codeBlock')}
+        onClick={code}
+        icon="code"
+      />
+      <FormatTool
+        label="Quote"
+        title="Quote (> at the start of a line)"
+        active={formats.has('quote')}
+        onClick={() => (formats.has('quote') ? removeFormat('outdent', 'quote') : format('formatBlock', '<blockquote>'))}
+        icon="quote"
+      />
       {link !== null && (
         <input
           className={styles.linkInput}
@@ -648,14 +706,15 @@ function Form({ initial: latest, docked, title, minimized, onToggleMinimize, foc
   )
 }
 
-type FormatToolProps = { label: string; title: string; onClick: () => void; icon?: IconName; children?: ReactNode }
+type FormatToolProps = { label: string; title: string; active: boolean; onClick: () => void; icon?: IconName; children?: ReactNode }
 
-function FormatTool({ label, title, onClick, icon, children }: FormatToolProps) {
+function FormatTool({ label, title, active, onClick, icon, children }: FormatToolProps) {
   return (
     <button
       type="button"
       className={styles.formatTool}
       aria-label={label}
+      aria-pressed={active}
       title={title}
       onMouseDown={(event) => event.preventDefault()} // keep the selection in the editor
       onClick={onClick}

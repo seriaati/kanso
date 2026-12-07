@@ -33,7 +33,7 @@ const INLINE_RULES: [RegExp, (m: RegExpExecArray) => string | null][] = [
   ],
 ]
 
-function blockOf(node: Node, editor: HTMLElement): HTMLElement {
+export function blockOf(node: Node, editor: HTMLElement): HTMLElement {
   for (let at: Node | null = node; at && at !== editor; at = at.parentNode)
     if (at instanceof HTMLElement && BLOCK_TAGS.has(at.tagName)) return at
   return editor
