@@ -374,6 +374,8 @@
 .ask textarea {
   flex: 1;
   min-width: 0;
+  /* Grows with the draft up to max-height; without support it stays one line and scrolls. */
+  field-sizing: content;
   max-height: 170px;
   padding: 5px 0;
   border: 0;

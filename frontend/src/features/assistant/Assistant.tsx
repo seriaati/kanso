@@ -71,13 +71,6 @@ export function Assistant({ accountId, threadId, threadHref, onOpenThread, onNot
   const abort = useRef<AbortController | null>(null)
   useEffect(() => () => abort.current?.abort(), [])
   const inputRef = useRef<HTMLTextAreaElement>(null)
-  // Grows with the draft, up to the max-height in the CSS.
-  useLayoutEffect(() => {
-    const input = inputRef.current
-    if (!input) return
-    input.style.height = 'auto'
-    input.style.height = `${input.scrollHeight}px`
-  }, [draft])
   const bodyRef = useRef<HTMLDivElement>(null)
   const atBottom = useRef(true)
 
