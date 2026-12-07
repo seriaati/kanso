@@ -2,6 +2,7 @@ import { useVirtualizer } from '@tanstack/react-virtual'
 import { useEffect, useEffectEvent, useId, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import { Link } from 'react-router'
 import { shortDate } from '../../app/format'
+import { composing } from '../../app/keys'
 import { bundleActions, quickAction, redundant, type BundleAction, type Quick } from '../../app/actions'
 import type { Account } from '../../app/accounts'
 import { useDensity } from '../../app/density'
@@ -214,7 +215,7 @@ export function ThreadList(props: Props) {
             {...suggest.inputProps}
             onKeyDown={(event) => {
               // Esc leaves the box at once, its suggestions too (they close on blur).
-              if (event.key !== 'Escape') return suggest.inputProps.onKeyDown(event)
+              if (event.key !== 'Escape' || composing(event.nativeEvent)) return suggest.inputProps.onKeyDown(event)
               event.currentTarget.value = query
               event.currentTarget.blur()
             }}

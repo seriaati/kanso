@@ -17,6 +17,7 @@ import {
 } from '../../app/ai'
 import { refreshAll } from '../../app/actions'
 import { ApiError, queryClient } from '../../app/api'
+import { composing } from '../../app/keys'
 import { Icon } from '../../components/Icon'
 import { Markdown } from './markdown'
 import styles from './Assistant.module.css'
@@ -320,7 +321,7 @@ export function Assistant({ accountId, threadId, threadHref, onOpenThread, onNot
             onKeyDown={(event) => {
               if (event.key === 'Escape') event.currentTarget.blur()
               // Enter while an IME is composing picks a candidate.
-              if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+              if (event.key === 'Enter' && !event.shiftKey && !composing(event.nativeEvent)) {
                 event.preventDefault()
                 send()
               }

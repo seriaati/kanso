@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode, type RefObject } from 'react'
 import { parseAddresses, useContacts } from '../../app/compose'
+import { composing } from '../../app/keys'
 import type { Address } from '../../app/mail'
 import styles from './Composer.module.css'
 
@@ -83,6 +84,7 @@ export function RecipientField({ label, value, onChange, inputRef, children }: P
             commit()
           }}
           onKeyDown={(event) => {
+            if (composing(event.nativeEvent)) return
             if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
               if (!suggestions.length) return
               event.preventDefault()

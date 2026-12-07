@@ -1,5 +1,6 @@
 import { useEffect, useId, useState, type KeyboardEvent, type RefObject } from 'react'
 import { useContacts } from '../../app/compose'
+import { composing } from '../../app/keys'
 import { removeSearch, useSearchHistory } from '../../app/searchHistory'
 import { Icon } from '../../components/Icon'
 import styles from './SearchSuggest.module.css'
@@ -177,7 +178,7 @@ export function useSearchSuggest(inputRef: RefObject<HTMLInputElement | null>, l
   }
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (!suggestions.length) return
+    if (!suggestions.length || composing(event.nativeEvent)) return
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault()
       // -1 (nothing highlighted, so Enter searches) is one of the stops.

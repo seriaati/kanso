@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Account } from '../../app/accounts'
+import { composing } from '../../app/keys'
 import type { NamedLabel } from '../../app/mail'
 import { href, mailboxNav, type Route, type View } from '../../app/nav'
 import { addSearch } from '../../app/searchHistory'
@@ -162,6 +163,7 @@ export function CommandBar({ route, accounts, labels, onNavigate, onClose }: Pro
             onInput(event.currentTarget.value)
           }}
           onKeyDown={(event) => {
+            if (composing(event.nativeEvent)) return
             if (searching) {
               suggest.inputProps.onKeyDown(event)
               if (event.defaultPrevented) return

@@ -16,6 +16,7 @@ import {
   type DraftFields,
 } from '../../app/compose'
 import { fileSize } from '../../app/format'
+import { composing } from '../../app/keys'
 import { Icon, type IconName } from '../../components/Icon'
 import { EmailFrame } from '../reader/EmailFrame'
 import { bodyHtml, cleanHtml, escapeHtml, imageHtml, safeUrl, ZWSP } from './editor'
@@ -464,6 +465,7 @@ function Form({ initial: latest, docked, title, minimized, onToggleMinimize, foc
           onChange={(event) => setLink(event.target.value)}
           onBlur={() => setLink(null)}
           onKeyDown={(event) => {
+            if (composing(event.nativeEvent)) return
             if (event.key === 'Enter') {
               event.preventDefault()
               applyLink(link)

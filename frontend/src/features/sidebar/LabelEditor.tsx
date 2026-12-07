@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { composing } from '../../app/keys'
 import { useCreateLabel, useDeleteLabel, useUpdateLabel } from '../../app/labels'
 import { labelColors, labelIcons, type LabelIcon, type NamedLabel } from '../../app/mail'
 import { LabelMark } from '../../components/LabelMark'
@@ -106,7 +107,7 @@ export function LabelEditor({ label, draft, accountId, ai, onDone }: Props) {
           value={description}
           onChange={(event) => setDescription(event.target.value)}
           onKeyDown={(event) => {
-            if (event.key === 'Enter' && !event.shiftKey) {
+            if (event.key === 'Enter' && !event.shiftKey && !composing(event.nativeEvent)) {
               event.preventDefault()
               event.currentTarget.form?.requestSubmit()
             }

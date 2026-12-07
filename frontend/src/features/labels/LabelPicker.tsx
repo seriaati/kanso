@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { composing } from '../../app/keys'
 import { usePhone } from '../../app/media'
 import type { LabelIcon } from '../../app/mail'
 import { Icon } from '../../components/Icon'
@@ -58,6 +59,7 @@ export function LabelPicker({ options, onToggle, onCreate, onClose, up }: Props)
           setActive(0)
         }}
         onKeyDown={(event) => {
+          if (composing(event.nativeEvent)) return
           if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
             setActive((index + (event.key === 'ArrowDown' ? 1 : count - 1)) % Math.max(count, 1))
           } else if (event.key === 'Enter') choose(index)
