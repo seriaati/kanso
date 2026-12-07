@@ -18,6 +18,8 @@ SEARCH_DEFAULT, SEARCH_MAX = 10, 20  # threads per search
 SNIPPET_LIMIT = 160
 BODY_LIMIT = 1500
 THREAD_LIMIT = 10000  # per thread, newest messages first
+# The thread open beside the question goes in whole, up to the cap on an attached text file.
+OPEN_THREAD_LIMIT = 500_000  # characters (about 125k tokens)
 MAX_TARGETS = 50  # threads a change by thread ids may touch
 MAX_MATCHING = 1000  # threads a change by search, or a batch, may touch (actions.CHUNK)
 MAX_PARTS = 10  # changes in one batch
@@ -381,17 +383,21 @@ async def _thread(db: AsyncSession, thread_id: int, account_id: int) -> Thread:
     return thread
 
 
-async def get_thread(db: AsyncSession, data: Any, zone: tzinfo, account_id: int) -> dict[str, Any]:
+async def get_thread(
+    db: AsyncSession, data: Any, zone: tzinfo, account_id: int, *, whole: bool = False
+) -> dict[str, Any]:
     args = _parse(ThreadIn, data)
     thread = await _thread(db, args.thread_id, account_id)
     context = await summaries.load(db, thread.id)
     assert context is not None
     messages: list[dict[str, str]] = []
-    budget = THREAD_LIMIT
+    budget, body_limit = (
+        (OPEN_THREAD_LIMIT, OPEN_THREAD_LIMIT) if whole else (THREAD_LIMIT, BODY_LIMIT)
+    )
     for entry in reversed(context.entries):  # newest first, within the budget
         if messages and budget < 200:
             break
-        body = trim.trim(entry.body, min(BODY_LIMIT, budget))
+        body = trim.trim(entry.body, min(body_limit, budget))
         messages.append({"from": entry.sender, "date": _when(entry.date, zone), "text": body})
         budget -= len(body)
     messages.reverse()

@@ -198,7 +198,7 @@ async def _context(
                 lines.append(f"Open thread: {link}, its content as given earlier.")
             else:
                 content = await tools.get_thread(
-                    db, {"thread_id": thread.id}, zone(timezone), account_id
+                    db, {"thread_id": thread.id}, zone(timezone), account_id, whole=True
                 )
                 lines.append(
                     f"Open thread: {link}\n{marker}\n{tools.dumps(content)}\n</open_thread>"

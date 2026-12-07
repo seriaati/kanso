@@ -346,6 +346,21 @@ def test_bodies_are_capped() -> None:
     assert read["messages"][-1]["text"].startswith("part 11 ")  # the newest kept
 
 
+def test_the_open_thread_goes_in_whole(claude: FakeClaude, logged_in: TestClient) -> None:
+    run(_account())
+    for i in range(12):
+        mail.add(f"m{i}", mail._raw("A <a@example.com>", f"part {i} " + "x" * 4000), 12 - i)
+    [thread_id] = {t.id for t in rows(Thread)}
+    claude.answers = [["Twelve parts."]]
+    ask(logged_in, "what is this?", thread=thread_id)
+    context = claude.requests[0]["messages"][0]["content"][0]["text"]
+    opened = re.search(r'<open_thread id="\d+">\n(.*)\n</open_thread>', context, re.DOTALL)
+    assert opened is not None
+    sent = json.loads(opened[1])
+    assert [m["text"] for m in sent["messages"]] == [f"part {i} " + "x" * 4000 for i in range(12)]
+    assert "earlier_messages_left_out" not in sent
+
+
 def test_answers_with_several_tool_calls_streamed(
     mailbox: dict[str, int], claude: FakeClaude, logged_in: TestClient
 ) -> None:
